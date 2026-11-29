@@ -1,0 +1,61 @@
+name: Update Mozkey cask
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 */6 * * *'
+
+permissions: {}
+
+concurrency:
+  group: mozkey-brew-update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Check the latest stable release
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=$(gh api repos/koyasi777/mozkey/releases/latest --jq .tag_name)
+          if [[ ! "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Unexpected Mozkey release tag: $tag"
+            exit 1
+          fi
+          version=${tag#v}
+          current=$(sed -nE 's/^  version "([^"]+)"$/\1/p' Casks/mozkey.rb)
+          if [ "$(printf '%s\n%s\n' "$version" "$current" | sort -V | tail -n1)" = "$current" ]; then
+            echo "The cask already provides $current."
+            exit 0
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Download and verify the macOS installer
+        if: steps.release.outputs.tag != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.release.outputs.tag }}
+        run: |
+          gh release download "$TAG" --repo koyasi777/mozkey --dir "$RUNNER_TEMP/release" \
+            --pattern SHA256SUMS.txt --pattern "Mozkey_${TAG}_macos_universal.pkg"
+          scripts/update-cask.sh "$TAG" "$RUNNER_TEMP/release"
+
+      - name: Commit the cask update
+        if: steps.release.outputs.tag != ''
+        env:
+          VERSION: ${{ steps.release.outputs.version }}
+        run: |
+          git add Casks/mozkey.rb
+          git -c user.name='Claude' -c user.email='noreply@anthropic.com' \
+              commit -m "Update Mozkey to $VERSION" \
+              -m 'Co-authored-by: hirobon1690 <58695125+hirobon1690@users.noreply.github.com>'
+          git push
