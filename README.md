@@ -10,6 +10,7 @@ Unofficial [Mozkey](https://github.com/koyasi777/mozkey) Homebrew tap.
 Add the tap:
 ```sh
 brew tap hirobon1690/mozkey-brew git@github.com:hirobon1690/mozkey-brew.git
+brew trust hirobon1690/mozkey-brew
 ```
 
 Install:
