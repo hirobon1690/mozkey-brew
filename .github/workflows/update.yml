@@ -55,7 +55,7 @@ jobs:
           VERSION: ${{ steps.release.outputs.version }}
         run: |
           git add Casks/mozkey.rb
-          git -c user.name='Claude' -c user.email='noreply@anthropic.com' \
-              commit -m "Update Mozkey to $VERSION" \
-              -m 'Co-authored-by: hirobon1690 <58695125+hirobon1690@users.noreply.github.com>'
+          git -c user.name='github-actions[bot]' \
+              -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+              commit -m "Update Mozkey to $VERSION"
           git push
